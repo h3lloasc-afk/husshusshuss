@@ -1,139 +1,402 @@
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- 🎮 TODO: เปลี่ยนชื่อเกมของทีมตรงนี้ -->
-  <title>SE Vibe Game</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #0b1d3a;
-      color: #fff;
-      font-family: "Sarabun", "Noto Sans Thai", system-ui, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      padding: 12px;
-      touch-action: none; /* กันหน้าจอเลื่อนตอนลากนิ้วบนมือถือ */
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saved Bangsean</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(
+        180deg,
+        #62d9ff,
+        #16b9df,
+        #087ba9,
+        #f5dca8
+    );
+    overflow-x: hidden;
+}
+
+h1 {
+    color: white;
+    font-size: 40px;
+    text-shadow: 2px 3px 5px #075477;
+}
+
+p {
+    color: #064c70;
+    font-size: 18px;
+}
+
+.sea-life {
+    position: fixed;
+    font-size: 48px;
+    opacity: 0.8;
+    z-index: -1;
+    animation: swim 5s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+
+.fish1 { top: 15%; left: 3%; }
+.fish2 { top: 35%; right: 4%; animation-delay: 1s; }
+.turtle { bottom: 15%; left: 5%; animation-delay: 2s; }
+.crab { bottom: 10%; right: 6%; animation-delay: 1s; }
+.jelly { top: 60%; left: 3%; animation-delay: 3s; }
+.coral { top: 75%; right: 5%; }
+
+@keyframes swim {
+    from { transform: translateY(0) translateX(0); }
+    to { transform: translateY(-18px) translateX(15px); }
+}
+
+.info {
+    font-size: 23px;
+    font-weight: bold;
+    line-height: 1.8;
+    color: white;
+    text-shadow: 1px 2px 3px #075477;
+}
+
+.game {
+    display: grid;
+    grid-template-columns: repeat(3, 110px);
+    gap: 15px;
+    justify-content: center;
+    margin: 25px auto;
+}
+
+.hole {
+    width: 110px;
+    height: 110px;
+    background: white;
+    border: 4px solid white;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    cursor: pointer;
+    box-shadow: 0 5px 10px #075477;
+    user-select: none;
+}
+
+.hole:active {
+    transform: scale(0.9);
+}
+
+button {
+    background: #00a878;
+    color: white;
+    padding: 12px 30px;
+    border: none;
+    border-radius: 12px;
+    font-size: 20px;
+    cursor: pointer;
+    margin: 10px;
+}
+
+button:hover {
+    background: #007f5f;
+}
+
+#gameOver {
+    display: none;
+    background: white;
+    border: 4px solid #00a878;
+    border-radius: 25px;
+    padding: 30px;
+    max-width: 350px;
+    margin: 30px auto;
+    box-shadow: 0 5px 15px #075477;
+}
+
+#gameOver h2 {
+    color: #087c9e;
+    font-size: 32px;
+}
+
+#finalScore {
+    font-size: 25px;
+    color: #00a878;
+    font-weight: bold;
+}
+
+#message {
+    font-size: 20px;
+    font-weight: bold;
+    color: white;
+    text-shadow: 1px 1px 3px #075477;
+}
+
+@media (max-width: 400px) {
+    .game {
+        grid-template-columns: repeat(3, 85px);
+        gap: 10px;
     }
-    h1 { font-size: 1.6rem; margin: 8px 0; color: #ffb020; }
-    #hud { display: flex; gap: 24px; font-size: 1.2rem; margin-bottom: 8px; }
-    canvas {
-      background: linear-gradient(#1e5fa8, #0e3a6e);
-      border: 3px solid #ffb020;
-      border-radius: 12px;
-      width: 100%;
-      max-width: 480px;
-      aspect-ratio: 3 / 4;
+    .hole {
+        width: 85px;
+        height: 85px;
+        font-size: 40px;
     }
-    #help { margin-top: 8px; opacity: 0.8; font-size: 0.95rem; text-align: center; }
-  </style>
+}
+</style>
 </head>
+
 <body>
-  <!-- 🎮 TODO: เปลี่ยนชื่อเกมของทีมตรงนี้ด้วย -->
-  <h1>SE Vibe Game</h1>
-  <div id="hud">
-    <span>⭐ คะแนน: <b id="score">0</b></span>
-  </div>
-  <canvas id="game" width="480" height="640"></canvas>
-  <p id="help">ใช้ปุ่มลูกศร ← ↑ → ↓ หรือ ลากนิ้วบนจอ เพื่อเก็บดาว</p>
 
-  <script>
-    // =========================================================
-    // 1) ตั้งค่าเกม  (ลองแก้ตัวเลขตรงนี้ด้วยมือดูได้เลย!)
-    // =========================================================
-    const PLAYER_SPEED = 5;     // ความเร็วผู้เล่น
-    const STAR_COUNT   = 3;     // จำนวนดาวบนจอพร้อมกัน
-    const PLAYER_EMOJI = "🦀";  // ตัวละครผู้เล่น
-    const STAR_EMOJI   = "⭐";  // ของที่ต้องเก็บ
+<!-- สัตว์ทะเลตกแต่ง -->
+<div class="sea-life fish1">🐠</div>
+<div class="sea-life fish2">🐟</div>
+<div class="sea-life turtle">🐢</div>
+<div class="sea-life crab">🦀</div>
+<div class="sea-life jelly">🪼</div>
+<div class="sea-life coral">🪸</div>
 
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
-    const scoreEl = document.getElementById("score");
+<h1>🌊 Saved Bangsean 🏖️</h1>
+<p>ช่วยกันเก็บขยะ เพื่อรักษาความสะอาดหาดบางแสน!</p>
 
-    // =========================================================
-    // 2) ข้อมูลในเกม (state)
-    // =========================================================
-    let score = 0;
-    const player = { x: 240, y: 560, size: 48 };
-    let stars = [];
-    const keys = {};
+<div id="gameScreen">
 
-    function randomStar() {
-      return {
-        x: 30 + Math.random() * (canvas.width - 60),
-        y: 30 + Math.random() * (canvas.height - 160),
-        size: 36,
-      };
-    }
-    for (let i = 0; i < STAR_COUNT; i++) stars.push(randomStar());
+    <div class="info">
+        คะแนน: <span id="score">0</span>
+        <br>
+        เวลา: <span id="time">30</span> วินาที
+        <br>
+        หัวใจ: <span id="heart">❤️❤️❤️</span>
+    </div>
 
-    // =========================================================
-    // 3) การควบคุม: คีย์บอร์ด + นิ้ว/เมาส์
-    // =========================================================
-    window.addEventListener("keydown", (e) => { keys[e.key] = true; });
-    window.addEventListener("keyup",   (e) => { keys[e.key] = false; });
+    <div class="game">
+        <div class="hole" onclick="hit(0)"></div>
+        <div class="hole" onclick="hit(1)"></div>
+        <div class="hole" onclick="hit(2)"></div>
+        <div class="hole" onclick="hit(3)"></div>
+        <div class="hole" onclick="hit(4)"></div>
+        <div class="hole" onclick="hit(5)"></div>
+        <div class="hole" onclick="hit(6)"></div>
+        <div class="hole" onclick="hit(7)"></div>
+        <div class="hole" onclick="hit(8)"></div>
+    </div>
 
-    function moveToPointer(e) {
-      const rect = canvas.getBoundingClientRect();
-      player.x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-      player.y = ((e.clientY - rect.top) / rect.height) * canvas.height;
-    }
-    canvas.addEventListener("pointerdown", moveToPointer);
-    canvas.addEventListener("pointermove", (e) => { if (e.buttons) moveToPointer(e); });
+    <button onclick="startGame()">▶ เริ่มเกม</button>
+    <p id="message">กดเริ่มเกมเพื่อเล่น!</p>
+</div>
 
-    // =========================================================
-    // 4) อัปเดตเกมทุกเฟรม
-    // =========================================================
-    function update() {
-      if (keys["ArrowLeft"])  player.x -= PLAYER_SPEED;
-      if (keys["ArrowRight"]) player.x += PLAYER_SPEED;
-      if (keys["ArrowUp"])    player.y -= PLAYER_SPEED;
-      if (keys["ArrowDown"])  player.y += PLAYER_SPEED;
+<div id="gameOver">
+    <h2>🏖️ GAME OVER 🏖️</h2>
+    <p>ขอบคุณที่ช่วยรักษาหาดบางแสน!</p>
+    <div id="finalScore">🏆 คะแนน 0</div>
+    <p id="resultMessage"></p>
+    <button onclick="startGame()">🔄 เล่นอีกครั้ง</button>
+</div>
 
-      // ไม่ให้ผู้เล่นหลุดขอบจอ
-      player.x = Math.max(24, Math.min(canvas.width - 24, player.x));
-      player.y = Math.max(24, Math.min(canvas.height - 24, player.y));
+<script>
+let score = 0;
+let time = 30;
+let hearts = 3;
+let active = -1;
+let type = "";
+let playing = false;
 
-      // ชนดาว = ได้คะแนน แล้วสุ่มดาวใหม่
-      stars.forEach((s, i) => {
-        const dist = Math.hypot(player.x - s.x, player.y - s.y);
-        if (dist < (player.size + s.size) / 2) {
-          score += 1;
-          scoreEl.textContent = score;
-          stars[i] = randomStar();
+let timer;
+let spawnTimer;
+
+const holes = document.querySelectorAll(".hole");
+
+const trash = ["🥤","🧴","🥫","🛍️","🍾","🥡"];
+
+// สร้างเสียงด้วย Web Audio API
+let audioContext;
+
+function playSound(kind) {
+    try {
+        if (!audioContext) {
+            audioContext = new (
+                window.AudioContext ||
+                window.webkitAudioContext
+            )();
         }
-      });
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        if (kind === "collect") {
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(
+                700, audioContext.currentTime
+            );
+            oscillator.frequency.exponentialRampToValueAtTime(
+                1100, audioContext.currentTime + 0.12
+            );
+
+            gain.gain.setValueAtTime(
+                0.2, audioContext.currentTime
+            );
+            gain.gain.exponentialRampToValueAtTime(
+                0.001, audioContext.currentTime + 0.2
+            );
+
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        if (kind === "bomb") {
+            oscillator.type = "sawtooth";
+            oscillator.frequency.setValueAtTime(
+                130, audioContext.currentTime
+            );
+            oscillator.frequency.exponentialRampToValueAtTime(
+                35, audioContext.currentTime + 0.4
+            );
+
+            gain.gain.setValueAtTime(
+                0.35, audioContext.currentTime
+            );
+            gain.gain.exponentialRampToValueAtTime(
+                0.001, audioContext.currentTime + 0.4
+            );
+
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + 0.4);
+        }
+    } catch (error) {
+        console.log("ไม่สามารถเล่นเสียงได้", error);
+    }
+}
+
+function updateInfo() {
+    document.getElementById("score").textContent = score;
+    document.getElementById("time").textContent = time;
+
+    document.getElementById("heart").textContent =
+        "❤️".repeat(hearts) + "🖤".repeat(3-hearts);
+}
+
+function showItem() {
+    holes.forEach(h => h.textContent = "");
+
+    active = Math.floor(Math.random() * 9);
+
+    let random = Math.random();
+
+    if (random < 0.65) {
+        type = "trash";
+        holes[active].textContent =
+            trash[Math.floor(Math.random() * trash.length)];
+    }
+    else if (random < 0.85) {
+        type = "trap";
+        holes[active].textContent = "💣";
+    }
+    else {
+        type = "heart";
+        holes[active].textContent = "❤️";
+    }
+}
+
+function hit(index) {
+    if (!playing || index !== active) return;
+
+    if (type === "trash") {
+        score++;
+        playSound("collect");
+
+        document.getElementById("message").textContent =
+            "เก็บขยะสำเร็จ! +1 คะแนน 🗑️";
     }
 
-    // =========================================================
-    // 5) วาดทุกอย่างลงจอ
-    // =========================================================
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
+    if (type === "trap") {
+        hearts--;
+        playSound("bomb");
 
-      stars.forEach((s) => {
-        ctx.font = s.size + "px serif";
-        ctx.fillText(STAR_EMOJI, s.x, s.y);
-      });
-
-      ctx.font = player.size + "px serif";
-      ctx.fillText(PLAYER_EMOJI, player.x, player.y);
+        document.getElementById("message").textContent =
+            "โดนกับดัก! เสียหัวใจ 💣";
     }
 
-    // =========================================================
-    // 6) Game loop: update → draw → วนซ้ำ ~60 ครั้ง/วินาที
-    // =========================================================
-    function loop() {
-      update();
-      draw();
-      requestAnimationFrame(loop);
+    if (type === "heart") {
+        hearts = Math.min(3, hearts + 1);
+
+        document.getElementById("message").textContent =
+            "ได้รับหัวใจเพิ่ม! ❤️";
     }
-    loop();
-  </script>
+
+    active = -1;
+    holes[index].textContent = "";
+
+    updateInfo();
+
+    if (hearts <= 0) {
+        endGame("หัวใจหมดแล้ว!");
+    }
+}
+
+function startGame() {
+    clearInterval(timer);
+    clearInterval(spawnTimer);
+
+    score = 0;
+    time = 30;
+    hearts = 3;
+    playing = true;
+    active = -1;
+
+    updateInfo();
+
+    document.getElementById("gameScreen").style.display = "block";
+    document.getElementById("gameOver").style.display = "none";
+
+    document.getElementById("message").textContent =
+        "เริ่มเกม! ระวังกับดักด้วยนะ";
+
+    showItem();
+
+    spawnTimer = setInterval(showItem, 1000);
+
+    timer = setInterval(() => {
+        time--;
+        updateInfo();
+
+        if (time <= 0) {
+            endGame("หมดเวลาแล้ว!");
+        }
+    }, 1000);
+}
+
+function endGame(message) {
+    playing = false;
+
+    clearInterval(timer);
+    clearInterval(spawnTimer);
+
+    active = -1;
+    holes.forEach(h => h.textContent = "");
+
+    document.getElementById("gameScreen").style.display = "none";
+    document.getElementById("gameOver").style.display = "block";
+
+    document.getElementById("finalScore").textContent =
+        "🏆 คะแนนของคุณ: " + score;
+
+    document.getElementById("resultMessage").textContent =
+        message + " ขอบคุณที่ร่วมรักษาสิ่งแวดล้อม!";
+}
+</script>
+
 </body>
 </html>
